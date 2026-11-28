@@ -69,6 +69,29 @@ function getNotePreview(note) {
 }
 
 
+async function writeTextToClipboard(text) {
+    if (navigator.clipboard?.writeText && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return;
+    }
+
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+
+    document.body.append(textarea);
+    textarea.select();
+
+    const copied = document.execCommand("copy");
+    textarea.remove();
+
+    if (!copied) {
+        throw new Error("Clipboard copy is unavailable in this browser context.");
+    }
+}
+
 async function copyNoteAsPlainText(noteId) {
     const note = getNoteById(noteId);
 
@@ -76,17 +99,14 @@ async function copyNoteAsPlainText(noteId) {
         return false;
     }
 
-    const plainText = getNotePlainText(note);
-
     try {
-        await navigator.clipboard.writeText(plainText);
+        await writeTextToClipboard(getNotePlainText(note));
         return true;
     } catch (error) {
         console.error("Failed to copy note as plain text:", error);
         return false;
     }
 }
-
 
 const INLINE_FORMAT_TAGS = {
     bold: "strong",

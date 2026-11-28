@@ -1,9 +1,7 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 
-project_root="$(dirname ${PWD})"
-
-pushd ${project_root} > /dev/null
+project_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$project_root"
 
 python3 -m http.server 8000
-
-popd > /dev/null
