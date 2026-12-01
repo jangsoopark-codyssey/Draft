@@ -1,34 +1,34 @@
-# Draft React 전환
+# Draft React Migration
 
-## 기준과 범위
+## Baseline and Scope
 
-- Phase 1 기준은 `v1.0.0`과 Phase 2 분기 기준 커밋 `5737565`입니다. 기준 구현은 `git show v1.0.0:README.md`와 같은 방식으로 `js/router.js`, `js/main.js`, `js/repositories/note-repository.js`를 확인합니다. 별도 실행 환경이 필요하면 `git worktree add --detach ../Draft-phase1 v1.0.0`으로 기준 버전을 엽니다.
-- Phase 2에서는 React 18 이상으로 SPA를 구현하고 로컬 저장소를 사용합니다. Phase 3에서는 Supabase 원격 CRUD와 Vercel 배포를 연결합니다. 공동 편집 및 공유는 별도 제품 범위로 다룹니다.
-- React 단계의 실행 환경은 Vite, JavaScript, React Router를 기본안으로 검토합니다. 첫 구현 작업에서 선택과 실행 명령을 README 및 인수인계에 기록합니다.
+- Phase 2 starts from Phase 1 release `v1.0.0` at commit `5737565`. Use `git show v1.0.0:README.md` and inspect `js/router.js`, `js/main.js`, and `js/repositories/note-repository.js` at the same tag. To run the baseline separately, use `git worktree add --detach ../Draft-phase1 v1.0.0`.
+- Phase 2 builds a React 18 or later SPA backed by local storage. Phase 3 adds remote CRUD through Supabase and deployment through Vercel. Collaborative editing and sharing belong to a separate product direction.
+- Consider Vite, JavaScript, and React Router for the initial setup. Record the chosen tools and run commands in the README and handoff.
 
-## B1-2.SPA 요구사항 적용
+## B1-2.SPA Requirements
 
-| 미션 항목 | Phase 2 적용 |
+| Requirement | Phase 2 plan |
 | --- | --- |
-| 라우트 5개 이상 | 기존 목록, 고정, 휴지통의 목록 및 상세 6개 경로를 유지합니다. 등록과 수정은 명시적인 경로를 두고 공통 레이아웃과 탐색 링크를 연결합니다. 잘못된 주소에는 Not Found를 표시합니다. |
-| 프로젝트 및 컴포넌트 구조 | `pages/`, `components/`, `hooks/` 또는 `lib/`의 역할을 구분합니다. 표시나 동작에 영향을 주는 prop을 받는 재사용 컴포넌트 8개 이상을 실제 화면에서 사용합니다. 로딩, 에러, 빈 상태를 공통 컴포넌트로 구성합니다. |
-| 상태 및 데이터 흐름 | 입력은 controlled 방식으로 관리합니다. 편집 초기값, 목록·상세 데이터, 로딩·에러 상태의 소유 위치를 명시합니다. 조회 또는 갱신 흐름 하나 이상을 커스텀 훅으로 분리합니다. 이전 요청이 늦게 끝나 최신 화면을 덮는 경우를 처리합니다. |
-| CRUD 및 폼 | 목록과 상세의 조회, 등록, 수정, 삭제를 로컬에서 검증합니다. 등록·수정의 필수값과 오류 표시, 제출 진행 상태, 중복 제출 방지, 성공 후 이동 또는 갱신을 구현합니다. 기존 자동 저장과 명시적 제출이 충돌하지 않도록 각 화면의 저장 시점을 정의합니다. |
-| React 이벤트 및 렌더링 | 검색 입력 → 목록 필터링, 등록·수정 제출 → 진행 표시와 버튼 비활성화, 복원 → 휴지통 목록과 상세 화면 갱신을 검증합니다. README에는 컴포넌트 분리 기준, props와 state, effect 의존성, 비동기 상태 흐름을 설명합니다. |
-| 원격 CRUD 및 배포 | Phase 3에서 Supabase 원격 CRUD, Vercel 배포 URL, 배포 환경에서의 CRUD 검증을 완료합니다. README에 로컬 실행 명령과 기술 스택을 기록하고 Phase 3에서 배포 URL과 GitHub 소스 URL을 제출합니다. 로컬 환경변수 파일은 Git에서 제외하고 Vercel에 필요한 배포 환경변수를 등록합니다. |
+| At least five page routes | Preserve the six existing list and detail routes for Notes, Pinned, and Trash. Add explicit create and edit routes, a shared layout, navigation links, and a Not Found page. |
+| Project and component structure | Separate route screens, reusable UI, and hooks or utilities into `pages/`, `components/`, and `hooks/` or `lib/`. Use at least eight reusable components whose props affect rendering or behavior. Share loading, error, and empty-state components across screens. |
+| State and data flow | Use controlled form inputs. Define where initial form values, list and detail data, loading, and errors are held. Extract at least one read or write flow into a custom hook. Handle stale responses that arrive after the user changes routes or selections. |
+| CRUD and forms | Verify listing, detail lookup, creation, editing, and deletion against local storage. Validate required fields, show errors and pending submissions, prevent duplicate submissions, and navigate or refresh after success. Define when each screen saves so explicit submission and existing autosave work together. |
+| React events and rendering | Verify that search input updates the list, submitting a form shows pending UI and disables the submit button, and restoring a note updates the Trash list and detail view. Explain component boundaries, props and state, effect dependencies, and asynchronous UI behavior in the README. |
+| Remote CRUD and deployment | In Phase 3, verify Supabase CRUD against the Vercel deployment. Add the deployed URL and GitHub source URL to the submission. Keep local environment files out of Git and configure the required deployment variables in Vercel. Document local commands and the technology stack in the README. |
 
-PDF의 보너스 항목인 전역 상태, 메모이제이션, 인증은 선택 과제로 둡니다.
+Global state, memoization, and authentication are optional bonus tasks.
 
-## 전환 시 보존할 동작
+## Preserve Phase 1 Behavior
 
-- `#/notes`, `#/pinned`, `#/trash`와 각 `/:id` 경로, 기본 진입과 브라우저 뒤로 가기, 모바일 목록↔편집기 전환을 확인합니다.
-- 동일 출처에서 Phase 1의 `draft.notes` 데이터와 기존 ID, 제목, 본문, 고정·삭제 상태, 날짜를 읽을 수 있어야 합니다. 레거시 일반 텍스트와 기존 HTML을 모두 검증하고, 읽기 실패를 정상적인 빈 목록처럼 처리해 기존 데이터를 덮지 않습니다.
-- 검색, 자동 저장, 고정, 휴지통 이동·복원·영구 삭제, 서식 편집, 서식 없는 붙여넣기·복사를 기존 사용자 흐름에서 확인합니다.
-- 저장소 접근은 화면에서 분리하고 훅은 비동기 호출 계약을 사용합니다. Phase 3에서 화면이나 폼을 재작성하지 않고 저장소 구현을 교체할 수 있도록 합니다.
+- Preserve `#/notes`, `#/pinned`, `#/trash`, and their `/:id` routes. Check default entry, browser back navigation, and mobile list-to-editor navigation.
+- On the same origin, read existing `draft.notes` records with their IDs, titles, bodies, pinned and deleted flags, and timestamps. Cover legacy plain text and stored HTML. Surface a read failure so a subsequent write cannot overwrite unread data with an empty collection.
+- Preserve search, autosave, pinning, Trash and restore, permanent deletion, rich-text editing, and plain-text copy and paste.
+- Keep storage access outside UI components. Give data hooks an asynchronous interface so Phase 3 can swap the storage implementation while retaining the screens and forms.
 
-## 구현 순서
+## Implementation Order
 
-1. Phase 1 실행 및 대표 동작을 기록하고 React 진입점, 공통 레이아웃, 라우트를 구성합니다.
-2. 노트 저장소와 조회 훅을 연결하고 목록, 상세, 검색, 고정 및 휴지통 탐색을 옮깁니다.
-3. 등록·수정 폼과 편집기, 자동 저장, 휴지통과 복원 흐름을 옮깁니다.
-4. 기존 데이터로 회귀 검증을 수행하고 깨끗한 체크아웃에서 실행 및 빌드 절차를 확인합니다.
+1. Run Phase 1 and record representative workflows. Set up the React entry point, shared layout, and routes.
+2. Connect note storage and read hooks. Migrate the list, detail, search, pinning, and Trash navigation.
+3. Migrate create and edit forms, the editor, autosave, Trash actions, and restore.
+4. Run regression checks with Phase 1 data. Verify setup and build commands from a clean checkout.

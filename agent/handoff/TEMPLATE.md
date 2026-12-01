@@ -1,23 +1,23 @@
-# YYYY-MM-DD 작업명
+# YYYY-MM-DD Task Name
 
-## 작업 기준
+## Starting Point
 
-- 저장소 및 브랜치
-- 시작 커밋
-- 요청 및 완료 기준
+- Repository and branch
+- Base commit
+- Request and acceptance criteria
 
-## 변경 결과
+## Changes
 
-- 변경 경로와 사용자에게 보이는 동작
-- 결정 사항, 선택 이유, 후속 작업에 필요한 제약
+- Changed paths and user-visible behavior
+- Decisions, rationale, and constraints for follow-up work
 
-## 실행 환경과 검증
+## Environment and Verification
 
-- 설치·실행 명령, 런타임 버전, 환경변수 이름
-- 테스트 및 리뷰 담당, 실행 명령·시나리오, 결과와 미실행 사유
-- 재현에 필요한 초기 상태와 테스트 데이터
+- Setup and run commands, runtime versions, and environment variable names
+- Test and review owners, commands or scenarios, outcomes, and reasons for skipped checks
+- Initial conditions and test data needed to reproduce results
 
-## 남은 작업과 재개 순서
+## Remaining Work and Resume Steps
 
-1. 다음 작업과 시작할 파일 또는 명령
-2. 미해결 이슈, 재현 절차, 완료 기준
+1. Next task and the starting file or command
+2. Open issues, reproduction steps, and completion criteria

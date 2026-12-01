@@ -1,25 +1,25 @@
-# 테스트 및 리뷰
+# Testing and Review
 
-## 담당과 검증 순서
+## Roles and Verification Order
 
-1. 총괄 에이전트는 변경 범위와 수용 기준, 작업 간 인터페이스, 검증 기준 커밋을 확정한다.
-2. 기능 구현 에이전트와 별도로 테스트 코드 작성 에이전트가 수용 기준을 검증하는 테스트를 작성한다. 기존 테스트와 도구를 우선 활용하고, 저장소·라우팅·폼·에디터의 외부에서 관찰 가능한 동작을 검증한다.
-3. 테스트 실행 에이전트가 통합된 변경을 대상으로 저장소에 정의된 검사와 영향 범위의 브라우저 시나리오를 실행한다. 명령, 종료 상태, 재현 절차, 기대 결과와 실제 결과를 기록한다. 실행할 수 없는 항목에는 사유와 남은 검증을 명시한다.
-4. 구현과 테스트 코드 작성에 참여하지 않은 리뷰 에이전트가 최종 diff와 검증 결과를 검토한다. 발견 사항에는 심각도, 파일과 줄, 재현 조건, 사용자 영향을 적는다.
-5. 총괄 에이전트는 수정 사항을 통합하고 영향을 받은 검증을 다시 실행한다. 작업 종료 시 검증 결과와 잔여 항목을 `agent/handoff/`에 기록한 뒤 커밋한다.
+1. The lead agent defines the scope, acceptance criteria, interfaces, and baseline commit.
+2. A test authoring agent writes acceptance tests independently of the feature implementation agent. Reuse existing tools and tests where possible. Assert observable storage, routing, form, and editor behavior.
+3. A test execution agent runs the repository checks and applicable browser scenarios against the integrated change. Record commands, exit status, reproduction steps, and expected and actual results. Explain any skipped checks and identify the outstanding work.
+4. A reviewer who did not implement the feature or author its tests checks the final diff and verification results. Report severity, file and line, reproduction conditions, and user impact for each finding.
+5. The lead agent integrates fixes and reruns affected checks. Record the results and open items in `agent/handoff/` and commit the work.
 
-## Phase 2 수용 기준
+## Phase 2 Acceptance Criteria
 
-| 영역 | 확인 항목 |
+| Area | Verify |
 | --- | --- |
-| SPA 탐색 | 기존 노트·고정·휴지통의 목록 및 상세 해시 주소를 직접 열고 새로고침한다. 뒤로·앞으로 이동, 잘못된 경로, 존재하지 않는 노트 ID를 확인한다. 페이지 라우트 5개 이상과 공통 내비게이션을 확인한다. |
-| 노트 동작 | 생성, 목록·상세 조회, 수정·자동 저장, 검색, 고정·해제, 휴지통 이동·복원·영구 삭제를 순서대로 검증한다. 변경 후 목록·상세와 새로고침 결과가 일치하는지 확인한다. |
-| 저장 호환성 | Phase 1 형식의 `draft.notes` 테스트 데이터를 넣고 제목, 내용, ID, 고정·삭제 상태, 생성·수정 시각을 읽는지 확인한다. 동일 브라우저 프로필과 오리진(스킴·호스트·포트)에서 검증한다. 별도 오리진의 개발 서버에서는 동일한 테스트 데이터를 준비하여 호환성을 재현한다. |
-| 폼과 상태 | 등록·수정 화면의 제어 입력, 필수 입력 오류, 중복 제출 방지, 저장 중 표시, 성공 후 이동 또는 갱신, 실패 표시를 확인한다. 데이터 조회의 로딩·오류·빈 상태와 재시도 동작을 검증한다. |
-| React 구조 | 라우트 화면과 UI 컴포넌트, 훅 또는 유틸을 분리했는지 확인한다. props로 동작이나 표시가 달라지는 재사용 컴포넌트 8개 이상, 조회 또는 갱신용 커스텀 훅 1개 이상, 이벤트→상태→렌더링 사례 3개 이상을 실제 코드와 UI에 대응시킨다. |
-| 에디터와 클립보드 | 굵게·기울임, 제목, 목록, 링크, 서식 지우기, 다중 블록 서식, 선택 범위에 따른 도구 모음 표시를 확인한다. 외부 서식 붙여넣기가 일반 텍스트로 처리되는지, 일반 텍스트 복사 후 원본 서식이 유지되는지, 기존 일반 텍스트 노트가 에디터에서 열리는지 검증한다. |
-| 화면과 입력 | 데스크톱의 3단 배치와 모바일 목록·편집기 전환, 뒤로 가기, 도구 모음 줄바꿈을 확인한다. 키보드로 주요 작업을 수행하고, 모바일 터치에서 선택과 편집이 유지되는지 확인한다. |
+| SPA navigation | Open and refresh the existing Notes, Pinned, and Trash list and detail hash URLs. Check back and forward navigation, unknown routes, missing note IDs, at least five page routes, and shared navigation. |
+| Note workflows | Create, list, view, edit, autosave, search, pin, unpin, trash, restore, and permanently delete notes. Check list and detail state immediately after changes and after refresh. |
+| Storage compatibility | Seed Phase 1 `draft.notes` records and verify titles, bodies, IDs, pinned and deleted flags, and timestamps. Test on the same browser profile and origin, including scheme, host, and port. When the dev server uses a different origin, seed the Phase 1 fixture there. |
+| Forms and UI states | Check controlled create and edit inputs, required-field errors, duplicate submission prevention, pending UI, navigation or refresh on success, and visible failures. Exercise loading, error, empty, and retry states. |
+| React structure | Check the separation of route screens, UI components, and hooks or utilities. Map at least eight prop-driven reusable components, one read or write hook, and three event-to-state-to-render flows to working code and UI. |
+| Editor and clipboard | Check bold, italic, headings, lists, links, clear formatting, multi-block formatting, and selection-aware toolbar state. Verify external content pastes as plain text, plain-text copy preserves the original note formatting, and legacy plain-text notes open in the editor. |
+| Layout and input | Check the desktop three-pane layout, mobile list-to-editor and back navigation, toolbar wrapping, keyboard operation, and touch selection and editing. |
 
-저장소 로직과 폼 검증은 자동화된 테스트에 적합하다. 브라우저 선택 영역, 클립보드, 화면 크기별 레이아웃은 실제 브라우저에서 확인한다. 실패 사례는 테스트 저장소 또는 테스트 데이터를 사용해 안전하게 재현한다. 전체 점검 시 실제 사용자 노트 대신 테스트 데이터를 사용한다.
+Automate storage logic and form validation. Verify text selection, clipboard behavior, and responsive layout in a real browser. Use fixtures or a test storage implementation to reproduce failures and protect personal note data.
 
-리뷰에서는 화면 전환 직전 편집 내용의 보존, 저장 실패 시 데이터의 일관성, 지연된 조회가 현재 화면의 상태를 덮어쓰는지 확인한다. 저장된 HTML과 사용자 입력 링크가 표시되는 경로도 검토한다. Phase 2는 로컬 CRUD와 React 구조로 검증하며, 미션의 원격 CRUD와 배포 URL 검증은 Phase 3의 Supabase·Vercel 통합 이후 수행한다.
+During review, check that edits survive navigation, failed saves leave data consistent, and late responses cannot overwrite the current view state. Inspect how stored HTML and user-entered links are rendered. Complete the remote CRUD and deployed URL checks in Phase 3 after the Supabase and Vercel integration.
