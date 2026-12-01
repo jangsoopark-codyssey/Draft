@@ -134,8 +134,9 @@ Draft is a static site and can be deployed directly with GitHub Pages. The curre
 ## Roadmap
 
 - **Phase 1 — Draft Vanilla:** current Vanilla JavaScript implementation
-- **Phase 2 — Draft React:** rebuild the same application architecture with React
-- **Phase 3 — ShareDraft:** expand Draft with collaborative sharing and editing
+- **Phase 2 — Draft React:** migrate the local-first SPA to React. See the [migration guide](agent/guides/react-migration.md).
+- **Phase 3 — Supabase and Vercel:** connect remote note CRUD and deploy the React SPA.
+- **ShareDraft:** collaborative sharing and editing remain a separate product direction.
 
 ## Phase 1 Release
 
