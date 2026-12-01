@@ -110,3 +110,10 @@ $RECYCLE.BIN/
 # React development and build output
 /node_modules/
 /dist/
+
+# Local service configuration
+.env
+.env.*
+!.env.example
+/.vercel/
+/supabase/.temp/

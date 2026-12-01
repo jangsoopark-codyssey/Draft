@@ -1,14 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { createNoteRepository, STORAGE_KEY } from "../lib/noteRepository.js";
 
 const NotesContext = createContext(null);
 
-const browserRepository = createNoteRepository({
-    getItem: (key) => window.localStorage.getItem(key),
-    setItem: (key, value) => window.localStorage.setItem(key, value),
-}, (write) => window.navigator.locks ? window.navigator.locks.request(STORAGE_KEY, write) : write());
-
-export function NotesProvider({ children, repository = browserRepository }) {
+export function NotesProvider({ children, repository }) {
     const [notes, setNotes] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -23,12 +17,10 @@ export function NotesProvider({ children, repository = browserRepository }) {
         return next;
     }, []);
 
-    const read = useCallback((showLoading) => {
+    const reload = useCallback(() => {
         const version = ++request.current;
-        if (showLoading) {
-            setLoading(true);
-            setError(null);
-        }
+        setLoading(true);
+        setError(null);
         return enqueue(async () => {
             try {
                 const nextNotes = await repository.getAllNotes();
@@ -48,27 +40,15 @@ export function NotesProvider({ children, repository = browserRepository }) {
         });
     }, [enqueue, repository]);
 
-    const reload = useCallback(() => read(true), [read]);
-
     useEffect(() => {
         activeRepository.current = repository;
         reload();
 
-        function onStorage(event) {
-            if (event.key === STORAGE_KEY || event.key === null) {
-                read(false);
-            }
-        }
-
-        if (repository === browserRepository) {
-            window.addEventListener("storage", onStorage);
-        }
         return () => {
             activeRepository.current = null;
             request.current += 1;
-            window.removeEventListener("storage", onStorage);
         };
-    }, [read, reload, repository]);
+    }, [reload, repository]);
 
     const mutate = useCallback((method, ...args) => enqueue(async () => {
         const note = await repository[method](...args);

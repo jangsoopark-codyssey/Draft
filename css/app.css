@@ -82,6 +82,28 @@
     display: none;
 }
 
+.account-page {
+    width: min(100%, 28rem);
+    padding: var(--space-4);
+    margin: 0 auto;
+}
+
+.account-form,
+.account-form label {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.account-form input {
+    width: 100%;
+    padding: var(--space-2);
+    font: inherit;
+}
+
+.account-form button {
+    justify-self: start;
+}
+
 @media (max-width: 767px) {
     .section-workspace {
         display: block;

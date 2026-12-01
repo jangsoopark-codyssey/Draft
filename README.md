@@ -1,12 +1,13 @@
 # Draft
 
-Draft is a lightweight, browser-based personal note application. Phase 2 uses React, Vite, and React Router.
+Draft is a lightweight, browser-based personal note application. Phase 3 uses React 19, React Router, Vite, Supabase Auth and Postgres, and Vercel.
 
 It was created for a simple workflow: quickly write notes in the browser, keep lightweight rich-text formatting when needed, and remove formatting when copying or pasting text between web pages, documents, and other tools.
 
 ## Live Demo
 
-- Draft on GitHub Pages: https://jangsoopark-codyssey.github.io/Draft/#/notes
+- Vercel production URL is pending deployment.
+- Phase 2 on GitHub Pages: https://jangsoopark-codyssey.github.io/Draft/#/notes
 - Repository: https://github.com/jangsoopark-codyssey/Draft
 
 ## Phase 1
@@ -51,6 +52,8 @@ Phase 1 implements Draft as a dependency-free Vanilla JavaScript single-page app
 ## Routes
 
 ```text
+#/login
+#/profile
 #/notes
 #/notes/new
 #/notes/:id
@@ -62,11 +65,11 @@ Phase 1 implements Draft as a dependency-free Vanilla JavaScript single-page app
 #/trash/:id
 ```
 
-## Phase 2
+## Using Draft
 
 **New Note** opens a form. Enter a title and choose **Create Note** to save and open the note. The regular detail screen autosaves as you type. **Edit** opens a form that saves when you choose **Save Changes**. Leaving that form discards changes you have yet to submit. Trash details are read-only and provide actions to restore or permanently delete the note.
 
-The shared layout links to Notes, Pinned, and Trash. Opening the app without a hash takes you to `#/notes`. Existing list and detail links support direct entry and refresh. Search filters titles and note text as you type. On desktop the editor stays open while the list is filtered. On mobile, use the editor’s back link to return to the list. Unknown routes show a Not Found page.
+The shared layout links to Notes, Pinned, Trash, and Profile. Sign in with a provisioned email and password. A protected link returns to the requested page after sign-in. Profile shows your signed-in email and has a sign-out button. Existing list and detail links support direct entry and refresh. Search filters titles and note text as you type. On desktop the editor stays open while the list is filtered. On mobile, use the editor’s back link to return to the list. Unknown routes show a Not Found page.
 
 ### Project structure
 
@@ -88,36 +91,26 @@ The shared layout links to Notes, Pinned, and Trash. Opening the app without a h
 | `NoteActions` | Note state and callbacks determine available pin, Trash, and copy actions |
 | `RichTextEditor` | HTML value and change handler connect the editable body to its form, and read-only mode hides the toolbar |
 
-`NotesProvider` owns the shared note list and exposes asynchronous reads and writes through `useNotes`. Its read effect reloads when the repository changes, listens for storage updates from other tabs, and ignores superseded responses. The local repository validates records before writing. If saved data is unreadable, the app shows an error and offers **Retry**.
+The authenticated session controls the lifetime of `NotesProvider`. The `useNotes` hook exposes its asynchronous reads and writes to routes. The provider serializes writes, and the repository maps Postgres columns to domain fields. Row-level security scopes reads and writes to the authenticated owner.
 
-Route forms own the current title and body. The detail editor updates clean fields when storage changes and submits only edited fields. A failed write keeps the draft and reports an error. An explicit submission rejects duplicate clicks while pending. A successful restore updates the shared collection and returns to the Trash list, where the restored note disappears.
+- Typing in search changes the route's query state and filters the rendered list.
+- Submitting a create or edit form changes pending state and disables the submit button. A failed write preserves the draft for retry.
+- Restoring a note updates the shared collection and returns to Trash, where the restored note disappears.
 
-## Data Model
+## Existing browser notes
 
-Notes are stored locally in the browser under the `draft.notes` key.
+Phase 3 leaves `draft.notes` untouched. Browser storage is scoped to the original scheme, host, port, and profile. Vercel loads notes from Supabase for the signed-in account.
 
-```js
-{
-    id: "...",
-    title: "Untitled",
-    content: "<p>Note content</p>",
-    pinned: false,
-    deleted: false,
-    createdAt: "ISO_DATE_STRING",
-    updatedAt: "ISO_DATE_STRING",
-}
-```
-
-No server or account is required. Phase 2 reads Phase 1 data on the same origin and browser profile. Legacy notes with `mode: "plain"` are converted for display and remain plain text in storage until you edit their body. Saved HTML is sanitized before rendering.
-
-To test with notes from the local Phase 1 server, stop that server and run `npm run dev -- --port 8000 --strictPort`. Use the same host, scheme, and browser profile you used for Phase 1.
+To manually import a note, open the Phase 2 app on its original origin and browser profile. Open the note, copy its title and body, then sign into Phase 3 with the intended owner account, create a note, paste, and save. Paste follows Draft's plain-text behavior. Reapply formatting and pin or Trash status if needed. A manually imported note gets a new ID and new timestamps.
 
 ## Run Locally
 
-Install Node.js 20.19+ on the 20.x line, or Node.js 22.12 or later, with npm.
+Install Node.js 22.12 or later with npm.
 
 ```bash
 npm ci
+cp .env.example .env.local
+# Set the Supabase project URL and publishable key in .env.local.
 npm run dev
 ```
 
@@ -130,7 +123,14 @@ npm run preview
 
 ### Run regression checks
 
-Run the repository tests with `node --test tests/note-repository.test.js`. With the dev server running and Google Chrome installed, run the browser suite for routing, editing, note actions, and storage compatibility.
+Run the local repository regression checks with `node --test tests/note-repository.test.js`. To run the browser suite, start Vite with the fixture project settings below. The suite intercepts Supabase Auth and Data API requests in Chrome and checks routing, account switching, CRUD, retries, editor behavior, and preservation of browser notes. It uses disposable fixtures.
+
+```bash
+VITE_SUPABASE_URL=https://draft-test.supabase.co \
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_draft-fixture npm run dev
+```
+
+In a second terminal, run the suite with Google Chrome installed.
 
 ```bash
 draft_browser_test="$(mktemp -d)"
@@ -139,7 +139,7 @@ NODE_PATH="$draft_browser_test/node_modules" DRAFT_BROWSER_CHANNEL=chrome \
     node --test tests/hash-routes.test.cjs
 ```
 
-Set `DRAFT_URL=http://localhost:4173/` to check the production preview.
+To test the production bundle locally, run `npm run build` with the same fixture environment variables, then run `npm run preview` and set `DRAFT_URL=http://localhost:4173/` on the test command.
 
 ### Run the Phase 1 release
 
@@ -161,7 +161,28 @@ Draft targets modern browsers.
 
 Plain-text clipboard copy uses the modern Clipboard API in secure contexts and falls back to the browser's legacy copy command when necessary.
 
-## Deployment
+## Supabase and Vercel deployment
+
+1. In Supabase, open the intended project. Use **Connect** to get the Project URL and **Settings → API Keys** to get the publishable key. Store them as `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in local and Vercel environments. Keep privileged keys and database credentials outside the client and source control.
+2. Apply the versioned migration from the repository root using an authorized Supabase CLI session. Confirm the project ref before applying it.
+
+   ```bash
+   supabase init
+   supabase login
+   supabase link --project-ref <project-ref>
+   supabase db push --dry-run
+   supabase db push
+   supabase migration list
+   ```
+
+   Run `supabase init` only when the checkout has no `supabase/config.toml`. The SQL is in [the notes migration](supabase/migrations/20261202000000_create_notes.sql). Use the CLI so the remote migration history records this version.
+3. In Supabase **Authentication → Providers → Email**, enable email and password sign-in. Under **Authentication → Users**, create two confirmed test accounts with distinct emails and passwords. Share the credentials privately with the testers. Set **Authentication → URL Configuration → Site URL** to the final Vercel production origin.
+4. In Vercel, import the GitHub repository. Set **Settings → Environments → Production → Branch Tracking** to `phase3/release`. Use the repository root, Vite preset, `npm run build`, and `dist` as the output directory. In **Settings → Environment Variables**, define both Vite variables for Production and Preview. Use a separate test Supabase project for Preview if preview writes must be isolated from production. Redeploy after setting the variables.
+5. Deploy the tested commit from `phase3/release`. In **Deployments**, verify its source commit and production domain. Ensure **Deployment Protection** allows visitors to reach the production domain and open it in a fresh browser session. Verify a protected detail URL on direct entry and refresh, complete CRUD with a disposable note, and verify persistence from a second same-account session. Use the other account to verify owner isolation.
+
+See [Supabase migration deployment](https://supabase.com/docs/guides/deployment/database-migrations), [Vercel Git deployment](https://vercel.com/docs/git), and [Vercel environment variables](https://vercel.com/docs/environment-variables).
+
+### Phase 2 GitHub Pages
 
 GitHub Pages builds the React app from `phase2/react` and publishes `dist/` through the **Deploy Draft to GitHub Pages** workflow. In the repository’s **Settings → Pages**, use **GitHub Actions** as the publishing source. Push to `phase2/react` to deploy. The Vite build uses relative asset URLs under `/Draft/`.
 
@@ -169,7 +190,7 @@ GitHub Pages builds the React app from `phase2/react` and publishes `dist/` thro
 
 - **Phase 1 — Draft Vanilla:** tagged Vanilla JavaScript release
 - **Phase 2 — Draft React:** local-first SPA with note management and rich-text editing. See the [migration guide](agent/guides/react-migration.md).
-- **Phase 3 — Supabase and Vercel:** connect remote note CRUD and deploy the React SPA.
+- **Phase 3 — Supabase and Vercel:** owner-scoped remote CRUD and email/password sign-in. Vercel deployment is pending.
 - **ShareDraft:** collaborative sharing and editing remain a separate product direction.
 
 ## Phase 1 Release

@@ -15,7 +15,7 @@ function isNote(note) {
         (note.mode === undefined || note.mode === "plain" || note.mode === "rich");
 }
 
-function createNoteId() {
+export function createNoteId() {
     if (typeof globalThis.crypto?.randomUUID === "function") {
         return globalThis.crypto.randomUUID();
     }
