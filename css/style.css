@@ -83,12 +83,6 @@ button {
     background: var(--color-surface-hover);
 }
 
-.sidebar-nav__item--active {
-    background: var(--color-bg);
-
-    font-weight: 600;
-}
-
 .new-note-button {
     width: 100%;
     margin-bottom: var(--space-4);
@@ -102,28 +96,6 @@ button {
     color: var(--color-bg);
 
     cursor: pointer;
-}
-
-.mobile-back-button {
-    display: none;
-
-    flex-shrink: 0;
-
-    width: 36px;
-    height: 36px;
-
-    padding: 0;
-
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-
-    background: var(--color-surface);
-
-    cursor: pointer;
-}
-
-.mobile-back-button:hover {
-    background: var(--color-surface-hover);
 }
 
 .note-list-panel {
@@ -143,12 +115,6 @@ button {
         var(--space-5)
         var(--space-5)
         var(--space-3);
-}
-
-.note-list-header h2 {
-    margin: 0;
-
-    font-size: 20px;
 }
 
 .note-search {
@@ -355,10 +321,6 @@ button {
 
 .editor-action-button--danger:hover {
     background: #fff0ee;
-}
-
-.editor-action-button__label--mobile {
-    display: none;
 }
 
 
@@ -579,15 +541,6 @@ button {
         min-height: 100dvh;
     }
 
-    .app-layout--editor-open .sidebar,
-    .app-layout--editor-open .note-list-panel {
-        display: none;
-    }
-
-    .app-layout--editor-open .editor-panel {
-        display: block;
-    }
-
     .editor-content,
     .editor-empty {
         min-height: 100dvh;
@@ -609,14 +562,6 @@ button {
         padding: var(--space-3) var(--space-4);
 
         background: var(--color-bg);
-    }
-
-    .mobile-back-button {
-        display: inline-flex;
-        grid-column: 1;
-        grid-row: 1;
-        align-items: center;
-        justify-content: center;
     }
 
     .editor-title {
@@ -649,14 +594,6 @@ button {
         padding: 7px 9px;
 
         font-size: 13px;
-    }
-
-    .editor-action-button__label--desktop {
-        display: none;
-    }
-
-    .editor-action-button__label--mobile {
-        display: inline;
     }
 
     .editor-toolbar {

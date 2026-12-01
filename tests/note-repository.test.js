@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createNoteRepository } from "../src/lib/noteRepository.js";
+import { createNoteRepository } from "../js/lib/noteRepository.js";
 
 const key = "draft.notes";
 const timestamp = "2025-01-01T00:00:00.000Z";

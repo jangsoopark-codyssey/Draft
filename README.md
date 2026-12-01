@@ -68,6 +68,13 @@ Phase 1 implements Draft as a dependency-free Vanilla JavaScript single-page app
 
 The shared layout links to Notes, Pinned, and Trash. Opening the app without a hash takes you to `#/notes`. Existing list and detail links support direct entry and refresh. Search filters titles and note text as you type. On desktop the editor stays open while the list is filtered. On mobile, use the editor’s back link to return to the list. Unknown routes show a Not Found page.
 
+### Project structure
+
+- `index.html` loads the React entry point at `js/main.jsx`.
+- `js/` contains the React app. Routes live in `pages/`, reusable UI in `components/`, and data and editor logic in `hooks/` and `lib/`.
+- `css/` holds the styles for the React app.
+- The Phase 1 Vanilla implementation is available at the `v1.0.0` tag.
+
 ### Components and data flow
 
 | Component | Props and behavior |

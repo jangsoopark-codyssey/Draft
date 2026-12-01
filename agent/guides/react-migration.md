@@ -3,6 +3,7 @@
 ## Baseline and Scope
 
 - Phase 2 starts from Phase 1 release `v1.0.0` at commit `5737565`. Use `git show v1.0.0:README.md` and inspect `js/router.js`, `js/main.js`, and `js/repositories/note-repository.js` at the same tag. To run the baseline separately, use `git worktree add --detach ../Draft-phase1 v1.0.0`.
+- Keep the root `index.html`, React source in `js/`, and styles in `css/`. Use the Phase 1 tag to inspect or run the Vanilla implementation.
 - Phase 2 builds a React 18 or later SPA backed by local storage. Phase 3 adds remote CRUD through Supabase and deployment through Vercel. Collaborative editing and sharing belong to a separate product direction.
 - Consider Vite, JavaScript, and React Router for the initial setup. Record the chosen tools and run commands in the README and handoff.
 
