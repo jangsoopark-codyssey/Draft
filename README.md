@@ -1,12 +1,12 @@
 # Draft
 
-Draft is a lightweight, browser-based personal note application built with Vanilla JavaScript.
+Draft is a lightweight, browser-based personal note application. Phase 2 starts with a React SPA using Vite and React Router.
 
 It was created for a simple workflow: quickly write notes in the browser, keep lightweight rich-text formatting when needed, and remove formatting when copying or pasting text between web pages, documents, and other tools.
 
 ## Live Demo
 
-- GitHub Pages: https://jangsoopark-codyssey.github.io/Draft/#/notes
+- Phase 1 on GitHub Pages: https://jangsoopark-codyssey.github.io/Draft/#/notes
 - Repository: https://github.com/jangsoopark-codyssey/Draft
 
 ## Phase 1
@@ -59,23 +59,11 @@ Phase 1 implements Draft as a dependency-free Vanilla JavaScript single-page app
 #/trash/:id
 ```
 
-## Project Structure
+## Phase 2
 
-```text
-Draft/
-├── index.html
-├── README.md
-├── css/
-│   ├── variables.css
-│   └── style.css
-├── js/
-│   ├── main.js
-│   ├── router.js
-│   └── repositories/
-│       └── note-repository.js
-└── scripts/
-    └── run.sh
-```
+The shared layout links to Notes, Pinned, and Trash. Opening the app without a hash takes you to `#/notes`. The six routes above support direct entry and refresh. Unknown routes show a Not Found page with a way back to Notes.
+
+`src/main.jsx` mounts React and sets up hash routing. `src/App.jsx` defines the routes and renders screens from `src/pages/` inside the shared layout in `src/components/`. The list screens are placeholders and the detail screens display the ID from the URL. Storage, note operations, and the editor will be connected in later tasks.
 
 ## Data Model
 
@@ -97,29 +85,46 @@ No server or account is required in Phase 1. Data is therefore specific to the c
 
 ## Run Locally
 
-No package installation or build step is required.
+Install Node.js 20.19+ on the 20.x line, or Node.js 22.12 or later, with npm.
 
 ```bash
-git clone https://github.com/jangsoopark-codyssey/Draft.git
-cd Draft
+npm ci
+npm run dev
+```
+
+Open `http://localhost:5173/#/notes`. To build the static site into `dist/` and preview it locally, run these commands and open `http://localhost:4173/#/notes`.
+
+```bash
+npm run build
+npm run preview
+```
+
+### Check hash routes in Chrome
+
+With the dev server running and Google Chrome installed, install Playwright in a temporary directory and run the browser suite.
+
+```bash
+draft_browser_test="$(mktemp -d)"
+npm install --prefix "$draft_browser_test" playwright@1.65.1
+NODE_PATH="$draft_browser_test/node_modules" DRAFT_BROWSER_CHANNEL=chrome \
+    node --test tests/hash-routes.test.cjs
+```
+
+Set `DRAFT_URL=http://localhost:4173/` to check the production preview.
+
+### Run the Phase 1 release
+
+From the repository root, check out the tagged release in a separate worktree.
+
+```bash
+git worktree add --detach ../Draft-phase1 v1.0.0
+cd ../Draft-phase1
 ./scripts/run.sh
 ```
 
-Then open:
+Open `http://localhost:8000/#/notes`. Browser storage is scoped by origin, so data from port 8000 is separate from data on the Vite ports.
 
-```text
-http://localhost:8000
-```
-
-You can also start a server directly from the project root:
-
-```bash
-python3 -m http.server 8000
-```
-
-Opening `index.html` through a local HTTP server is recommended because Draft uses browser APIs and ES modules.
-
-## Browser Compatibility
+## Phase 1 Browser Compatibility
 
 Draft targets modern browsers.
 
@@ -129,11 +134,11 @@ Plain-text clipboard copy uses the modern Clipboard API in secure contexts and f
 
 ## Deployment
 
-Draft is a static site and can be deployed directly with GitHub Pages. The current Phase 1 deployment is available at the Live Demo link above.
+For a Phase 2 static deployment, run `npm run build` and publish the contents of `dist/`. The live demo above runs the tagged Phase 1 release.
 
 ## Roadmap
 
-- **Phase 1 — Draft Vanilla:** current Vanilla JavaScript implementation
+- **Phase 1 — Draft Vanilla:** tagged Vanilla JavaScript release
 - **Phase 2 — Draft React:** migrate the local-first SPA to React. See the [migration guide](agent/guides/react-migration.md).
 - **Phase 3 — Supabase and Vercel:** connect remote note CRUD and deploy the React SPA.
 - **ShareDraft:** collaborative sharing and editing remain a separate product direction.
