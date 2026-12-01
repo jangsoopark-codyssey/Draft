@@ -1,6 +1,6 @@
 # Draft
 
-Draft is a lightweight, browser-based personal note application. Phase 2 starts with a React SPA using Vite and React Router.
+Draft is a lightweight, browser-based personal note application. Phase 2 uses React, Vite, and React Router.
 
 It was created for a simple workflow: quickly write notes in the browser, keep lightweight rich-text formatting when needed, and remove formatting when copying or pasting text between web pages, documents, and other tools.
 
@@ -52,18 +52,38 @@ Phase 1 implements Draft as a dependency-free Vanilla JavaScript single-page app
 
 ```text
 #/notes
+#/notes/new
 #/notes/:id
+#/notes/:id/edit
 #/pinned
 #/pinned/:id
+#/pinned/:id/edit
 #/trash
 #/trash/:id
 ```
 
 ## Phase 2
 
-The shared layout links to Notes, Pinned, and Trash. Opening the app without a hash takes you to `#/notes`. The six routes above support direct entry and refresh. Unknown routes show a Not Found page with a way back to Notes.
+**New Note** opens a form. Enter a title and choose **Create Note** to save and open the note. The regular detail screen autosaves as you type. **Edit** opens a form that saves when you choose **Save Changes**. Leaving that form discards changes you have yet to submit. Trash details are read-only and provide actions to restore or permanently delete the note.
 
-`src/main.jsx` mounts React and sets up hash routing. `src/App.jsx` defines the routes and renders screens from `src/pages/` inside the shared layout in `src/components/`. The list screens are placeholders and the detail screens display the ID from the URL. Storage, note operations, and the editor will be connected in later tasks.
+The shared layout links to Notes, Pinned, and Trash. Opening the app without a hash takes you to `#/notes`. Existing list and detail links support direct entry and refresh. Search filters titles and note text as you type. On desktop the editor stays open while the list is filtered. On mobile, use the editor’s back link to return to the list. Unknown routes show a Not Found page.
+
+### Components and data flow
+
+| Component | Props and behavior |
+| --- | --- |
+| `SectionLink` | Section path and title determine navigation and active state |
+| `NoteSearch` | Query and change handler drive the controlled search field |
+| `NoteList` and `NoteListItem` | Filtered entries, section, and selected ID determine links, previews, and selection |
+| `NotesStatus` and `EmptyMessage` | Loading, retry, and empty states are shared across screens |
+| `SectionBackLink` | Section selects the return destination |
+| `NoteForm` | Title, body, handlers, errors, and pending state are supplied by the route |
+| `NoteActions` | Note state and callbacks determine available pin, Trash, and copy actions |
+| `RichTextEditor` | HTML value and change handler connect the editable body to its form, and read-only mode hides the toolbar |
+
+`NotesProvider` owns the shared note list and exposes asynchronous reads and writes through `useNotes`. Its read effect reloads when the repository changes, listens for storage updates from other tabs, and ignores superseded responses. The local repository validates records before writing. If saved data is unreadable, the app shows an error and offers **Retry**.
+
+Route forms own the current title and body. The detail editor updates clean fields when storage changes and submits only edited fields. A failed write keeps the draft and reports an error. An explicit submission rejects duplicate clicks while pending. A successful restore updates the shared collection and returns to the Trash list, where the restored note disappears.
 
 ## Data Model
 
@@ -81,7 +101,9 @@ Notes are stored locally in the browser under the `draft.notes` key.
 }
 ```
 
-No server or account is required in Phase 1. Data is therefore specific to the current browser profile and is not synchronized between devices.
+No server or account is required. Phase 2 reads Phase 1 data on the same origin and browser profile. Legacy notes with `mode: "plain"` are converted for display and remain plain text in storage until you edit their body. Saved HTML is sanitized before rendering.
+
+To test with notes from the local Phase 1 server, stop that server and run `npm run dev -- --port 8000 --strictPort`. Use the same host, scheme, and browser profile you used for Phase 1.
 
 ## Run Locally
 
@@ -99,9 +121,9 @@ npm run build
 npm run preview
 ```
 
-### Check hash routes in Chrome
+### Run regression checks
 
-With the dev server running and Google Chrome installed, install Playwright in a temporary directory and run the browser suite.
+Run the repository tests with `node --test tests/note-repository.test.js`. With the dev server running and Google Chrome installed, run the browser suite for routing, editing, note actions, and storage compatibility.
 
 ```bash
 draft_browser_test="$(mktemp -d)"
@@ -124,7 +146,7 @@ cd ../Draft-phase1
 
 Open `http://localhost:8000/#/notes`. Browser storage is scoped by origin, so data from port 8000 is separate from data on the Vite ports.
 
-## Phase 1 Browser Compatibility
+## Browser Compatibility
 
 Draft targets modern browsers.
 
@@ -139,7 +161,7 @@ For a Phase 2 static deployment, run `npm run build` and publish the contents of
 ## Roadmap
 
 - **Phase 1 — Draft Vanilla:** tagged Vanilla JavaScript release
-- **Phase 2 — Draft React:** migrate the local-first SPA to React. See the [migration guide](agent/guides/react-migration.md).
+- **Phase 2 — Draft React:** local-first SPA with note management and rich-text editing. See the [migration guide](agent/guides/react-migration.md).
 - **Phase 3 — Supabase and Vercel:** connect remote note CRUD and deploy the React SPA.
 - **ShareDraft:** collaborative sharing and editing remain a separate product direction.
 

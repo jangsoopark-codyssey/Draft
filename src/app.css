@@ -2,9 +2,22 @@
     grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
 }
 
-.react-layout .sidebar-nav__item {
-    color: inherit;
+.react-layout .sidebar-nav__item,
+.react-layout .note-item,
+.react-layout .editor-action-button,
+.react-layout .new-note-button {
     text-decoration: none;
+}
+
+.react-layout .sidebar-nav__item,
+.react-layout .note-item,
+.react-layout .editor-action-button {
+    color: inherit;
+}
+
+.react-layout .new-note-button {
+    display: block;
+    text-align: center;
 }
 
 .react-layout .sidebar-nav__item[aria-current] {
@@ -13,17 +26,78 @@
 }
 
 .route-content {
-    padding: var(--space-6);
+    min-width: 0;
     overflow-wrap: anywhere;
 }
 
-.route-content h1 {
-    margin: 0 0 var(--space-4);
-    font-size: 24px;
+.section-workspace {
+    display: grid;
+    grid-template-columns: var(--note-list-width) minmax(0, 1fr);
+}
+
+.note-list-header h1 {
+    margin: 0;
+    font-size: 20px;
+}
+
+.react-layout .editor-header {
+    flex-wrap: wrap;
+}
+
+.react-layout .editor-title {
+    flex-basis: min(100%, 18rem);
+}
+
+.react-layout .editor-actions {
+    flex-wrap: wrap;
+}
+
+.react-layout .editor-title:focus-visible {
+    outline: 2px solid var(--color-text-muted);
+    outline-offset: 3px;
+}
+
+.react-layout .editor-rich:focus-visible {
+    outline: 2px solid var(--color-text-muted);
+    outline-offset: -2px;
+}
+
+.editor-back {
+    white-space: nowrap;
+    color: inherit;
+}
+
+.note-feedback,
+.not-found-page {
+    padding: var(--space-4);
+}
+
+.note-feedback p,
+.copy-status {
+    margin: 0;
+    font-size: 14px;
+}
+
+.copy-status:empty {
+    display: none;
 }
 
 @media (max-width: 767px) {
-    .route-content {
-        padding: var(--space-4);
+    .section-workspace {
+        display: block;
+    }
+
+    .react-layout:has(.section-workspace--open) .sidebar,
+    .section-workspace--open .note-list-panel {
+        display: none;
+    }
+
+    .section-workspace--open .editor-panel {
+        display: block;
+    }
+
+    .react-layout .editor-header,
+    .react-layout .editor-toolbar {
+        position: static;
     }
 }

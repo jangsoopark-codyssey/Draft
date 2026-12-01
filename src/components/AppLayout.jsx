@@ -4,7 +4,8 @@ import { sections } from "../sections.js";
 function SectionLink({ path, title }) {
     const listMatch = useMatch({ path, caseSensitive: true });
     const detailMatch = useMatch({ path: path + "/:id", caseSensitive: true });
-    const current = listMatch ? "page" : detailMatch ? "location" : undefined;
+    const editMatch = useMatch({ path: path + "/:id/edit", caseSensitive: true });
+    const current = listMatch ? "page" : detailMatch || (path !== "trash" && editMatch) ? "location" : undefined;
 
     return (
         <Link className="sidebar-nav__item" to={"/" + path} aria-current={current}>
@@ -18,6 +19,7 @@ export default function AppLayout() {
         <div className="app-layout react-layout">
             <aside className="sidebar">
                 <p className="logo">Draft</p>
+                <Link className="new-note-button" to="/notes/new">+ New Note</Link>
                 <nav className="sidebar-nav" aria-label="Notes sections">
                     {sections.map((section) => (
                         <SectionLink key={section.path} {...section} />
