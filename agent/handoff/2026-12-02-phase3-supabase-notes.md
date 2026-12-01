@@ -35,10 +35,12 @@
 - Implementation and local browser tests were verified at `cc5e5c3e1254ae49df07980a1fce85db73344b7f`. The follow-up aligns the migration filename with the remote history and preserves the SQL bytes.
 - The project owner reported that Supabase project `erjrspncljmeowqooyma` applied the SQL as version `20261201162948` with name `20261202000000_create_notes`, and confirmed `public.notes`, RLS, and all four owner policies.
 
+- A fresh Chrome session reached https://draft-six-sigma.vercel.app/ with HTTP 200. Notes, direct detail entry, and Profile redirect signed-out visitors to Login. Login survives refresh. The configured Supabase Auth endpoint returned HTTP 400 with `invalid_credentials` for a nonexistent test email, and the app displayed an error.
+
 ## Remaining Work and Resume Steps
 
 1. Compare remote and local migration history using `supabase migration list` in an authorized CLI session. Enable email authentication and create two confirmed disposable test accounts in Authentication → Users if pending.
-2. Configure the GitHub repository in Vercel with `phase3/release` as the production branch. Set the two public client variables for Production and Preview. Publish the tested commit and verify the deployment source SHA and public domain. Add the verified Vercel URL to README and the submission.
-3. In a fresh browser, verify the public URL, unauthenticated redirect from a deep detail link, bad and valid credentials, Profile email, refresh, back navigation, restored session, and sign-out. Exercise create, list, ID-based detail, edit and refresh, Trash, restore, and permanent deletion. Confirm the same note from a second browser session of the same account.
+2. Confirm the source SHA and Production environment in the Vercel dashboard. The public domain is verified and recorded in README.
+3. In a fresh browser, verify successful sign-in, Profile email, authenticated detail refresh, back navigation, restored session, and sign-out. Exercise create, list, ID-based detail, edit and refresh, Trash, restore, and permanent deletion. Confirm the same note from a second browser session of the same account.
 4. With the second account, verify both UI isolation and authenticated Data API policies. Test that the second account cannot select, update, or delete the first account's test note or insert a row with the first account as owner. Clean up disposable test notes after verification.
 5. Exercise failure and retry against the actual deployment and verify mobile touch selection, editing, and real clipboard behavior where local automation used a clipboard fixture.

@@ -6,7 +6,7 @@ It was created for a simple workflow: quickly write notes in the browser, keep l
 
 ## Live Demo
 
-- Vercel production URL is pending deployment.
+- Phase 3 on Vercel: https://draft-six-sigma.vercel.app/#/notes
 - Phase 2 on GitHub Pages: https://jangsoopark-codyssey.github.io/Draft/#/notes
 - Repository: https://github.com/jangsoopark-codyssey/Draft
 
@@ -190,7 +190,7 @@ GitHub Pages builds the React app from `phase2/react` and publishes `dist/` thro
 
 - **Phase 1 — Draft Vanilla:** tagged Vanilla JavaScript release
 - **Phase 2 — Draft React:** local-first SPA with note management and rich-text editing. See the [migration guide](agent/guides/react-migration.md).
-- **Phase 3 — Supabase and Vercel:** owner-scoped remote CRUD and email/password sign-in. Vercel deployment is pending.
+- **Phase 3 — Supabase and Vercel:** owner-scoped remote CRUD and email/password sign-in. Public deployment on Vercel.
 - **ShareDraft:** collaborative sharing and editing remain a separate product direction.
 
 ## Phase 1 Release
