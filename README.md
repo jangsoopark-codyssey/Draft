@@ -6,7 +6,7 @@ It was created for a simple workflow: quickly write notes in the browser, keep l
 
 ## Live Demo
 
-- Phase 1 on GitHub Pages: https://jangsoopark-codyssey.github.io/Draft/#/notes
+- Draft on GitHub Pages: https://jangsoopark-codyssey.github.io/Draft/#/notes
 - Repository: https://github.com/jangsoopark-codyssey/Draft
 
 ## Phase 1
@@ -163,7 +163,7 @@ Plain-text clipboard copy uses the modern Clipboard API in secure contexts and f
 
 ## Deployment
 
-For a Phase 2 static deployment, run `npm run build` and publish the contents of `dist/`. The live demo above runs the tagged Phase 1 release.
+GitHub Pages builds the React app from `phase2/react` and publishes `dist/` through the **Deploy Draft to GitHub Pages** workflow. In the repository’s **Settings → Pages**, use **GitHub Actions** as the publishing source. Push to `phase2/react` to deploy. The Vite build uses relative asset URLs under `/Draft/`.
 
 ## Roadmap
 
