@@ -8,7 +8,7 @@
 
 ## Changes
 
-- `supabase/migrations/20261202000000_create_notes.sql` creates the notes table, owner foreign key, update timestamp trigger, and row-level access policies. Signed-in users can read and modify their own rows, and permanent deletion requires Trash status.
+- `supabase/migrations/20261201162948_20261202000000_create_notes.sql` creates the notes table, owner foreign key, update timestamp trigger, and row-level access policies. Signed-in users can read and modify their own rows, and permanent deletion requires Trash status.
 - `js/App.jsx`, `js/hooks/AuthProvider.jsx`, and the Login and Profile pages handle email and password sign-in, protected hash routes, session restoration, and sign-out. A protected route returns to its original internal location after sign-in.
 - `js/lib/supabaseNoteRepository.js` maps remote note fields and binds requests to the authenticated session. `js/hooks/NotesProvider.jsx` serializes operations and its state is scoped to the session. The app leaves `draft.notes` untouched. README documents one-note-at-a-time import through the UI.
 - `.env.example`, `vite.config.js`, and `vercel.json` define the public client configuration and static deployment. Preview and Production setup is in [README](../../README.md#supabase-and-vercel-deployment).
@@ -32,11 +32,12 @@
 - Applied the exact migration to local PGlite PostgreSQL with an isolated Supabase Auth schema fixture. Verified anonymous CRUD rejection, owner-scoped list/update/delete, rejected owner assignment on insert and update, blank-title rejection, same-owner idempotent create, cross-owner upsert rejection, and the Trash requirement for permanent deletion.
 - Environment variables are `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Git ignore checks cover `.env.local`, `.env.production.local`, and `.vercel/project.json`.
 - The GitHub Pages workflow matches `origin/phase2/react`, which is the only branch allowed to run the deployment job. The deployed GitHub Pages root returned HTTP 200.
-- Use `git log -1 -- agent/handoff/2026-12-02-phase3-supabase-notes.md` to find the tested commit.
+- Implementation and local browser tests were verified at `cc5e5c3e1254ae49df07980a1fce85db73344b7f`. The follow-up aligns the migration filename with the remote history and preserves the SQL bytes.
+- The project owner reported that Supabase project `erjrspncljmeowqooyma` applied the SQL as version `20261201162948` with name `20261202000000_create_notes`, and confirmed `public.notes`, RLS, and all four owner policies.
 
 ## Remaining Work and Resume Steps
 
-1. Supabase and Vercel project credentials and connected project access were unavailable in this session. Apply migration version `20261202000000` to the intended Supabase project using the README CLI steps. Enable email authentication and create two confirmed disposable test accounts in Authentication → Users.
+1. Compare remote and local migration history using `supabase migration list` in an authorized CLI session. Enable email authentication and create two confirmed disposable test accounts in Authentication → Users if pending.
 2. Configure the GitHub repository in Vercel with `phase3/release` as the production branch. Set the two public client variables for Production and Preview. Publish the tested commit and verify the deployment source SHA and public domain. Add the verified Vercel URL to README and the submission.
 3. In a fresh browser, verify the public URL, unauthenticated redirect from a deep detail link, bad and valid credentials, Profile email, refresh, back navigation, restored session, and sign-out. Exercise create, list, ID-based detail, edit and refresh, Trash, restore, and permanent deletion. Confirm the same note from a second browser session of the same account.
 4. With the second account, verify both UI isolation and authenticated Data API policies. Test that the second account cannot select, update, or delete the first account's test note or insert a row with the first account as owner. Clean up disposable test notes after verification.
