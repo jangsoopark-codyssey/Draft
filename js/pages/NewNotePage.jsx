@@ -31,7 +31,14 @@ export default function NewNotePage() {
                 return createNote({ id: draftId.current, title: title.trim(), content, visibility });
             },
             "Could not create the note. Try again.",
-            (note) => navigate(noteUrl(section.path, note.id), { replace: true }),
+            (note) => {
+                draftId.current = null;
+                setTitle("");
+                setContent("");
+                setVisibility("private");
+                setSubmitted(false);
+                navigate(noteUrl(section.path, note.id), { replace: true });
+            },
         );
     }
 

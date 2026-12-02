@@ -637,6 +637,7 @@ browserTest("creates private and public notes and updates visibility through the
     await create.click();
     const publicNote = await waitForStoredTitle(fixture, "Public journal");
     assert.equal(publicNote.visibility, "public");
+    assert.notEqual(publicNote.id, privateNote.id);
     await page.waitForURL(url(`/notes/${publicNote.id}`));
 
     await sectionLink(page, "Explore").click();
