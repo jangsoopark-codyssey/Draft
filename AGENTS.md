@@ -1,14 +1,6 @@
-# Draft Phase 2
+# Draft Phase 3
 
-- Migrate Draft from Vanilla JavaScript to a React SPA while preserving existing features and note data.
-- At the start of each task, check the branch and working tree, then read the latest relevant record in `agent/handoff/`.
-- Read the guides relevant to the task.
+Implement Supabase-backed note CRUD and deploy Draft to Vercel from `phase3/release`.
 
-| Task | Guide |
-| --- | --- |
-| Mission requirements, React design, implementation order | [React migration](agent/guides/react-migration.md) |
-| Subagent delegation, handoffs, commits | [Workflow](agent/guides/workflow.md) |
-| Test authoring, execution, review | [Verification](agent/guides/testing-and-review.md) |
-
-- The lead Codex agent delegates feature implementation, test authoring, test execution, and review to subagents and integrates their results.
-- After each task, write a handoff using the [template](agent/handoff/TEMPLATE.md) and commit it with the work using Meta-style commit messages.
+- Check the branch, working tree, and latest relevant handoff.
+- Follow the [Phase 3 release guide](agent/guides/phase3-release.md) and its linked guides for implementation, verification, and handoff.

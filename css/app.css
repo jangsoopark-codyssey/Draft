@@ -82,6 +82,73 @@
     display: none;
 }
 
+.account-page {
+    width: min(100%, 28rem);
+    padding: var(--space-4);
+    margin: 0 auto;
+}
+
+.account-form,
+.account-form label {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.account-form input {
+    width: 100%;
+    padding: var(--space-2);
+    font: inherit;
+}
+
+.account-form button {
+    justify-self: start;
+}
+
+.note-visibility {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 14px;
+}
+
+.note-visibility select {
+    font: inherit;
+}
+
+.public-note {
+    padding: var(--space-4);
+}
+
+.public-note__body {
+    margin-top: var(--space-4);
+    overflow-wrap: anywhere;
+}
+
+.public-note__body pre {
+    overflow: auto;
+}
+
+.profile-page {
+    width: min(100%, 44rem);
+}
+
+.profile-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+}
+
+.profile-tabs [aria-selected="true"],
+.public-note [aria-pressed="true"] {
+    background: var(--color-text);
+    color: var(--color-bg);
+}
+
+.profile-notes {
+    margin-top: var(--space-2);
+}
+
 @media (max-width: 767px) {
     .section-workspace {
         display: block;

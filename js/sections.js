@@ -3,3 +3,5 @@ export const sections = [
     { path: "pinned", title: "Pinned" },
     { path: "trash", title: "Trash" },
 ];
+
+export const exploreSection = { path: "explore", title: "Explore" };

@@ -1,5 +1,5 @@
 import { Link, Outlet, useMatch } from "react-router";
-import { sections } from "../sections.js";
+import { exploreSection, sections } from "../sections.js";
 
 function SectionLink({ path, title }) {
     const listMatch = useMatch({ path, caseSensitive: true });
@@ -14,7 +14,7 @@ function SectionLink({ path, title }) {
     );
 }
 
-export default function AppLayout() {
+export default function AppLayout({ children }) {
     return (
         <div className="app-layout react-layout">
             <aside className="sidebar">
@@ -24,10 +24,12 @@ export default function AppLayout() {
                     {sections.map((section) => (
                         <SectionLink key={section.path} {...section} />
                     ))}
+                    <SectionLink {...exploreSection} />
+                    <SectionLink path="profile" title="Profile" />
                 </nav>
             </aside>
             <main className="route-content">
-                <Outlet />
+                {children ?? <Outlet />}
             </main>
         </div>
     );

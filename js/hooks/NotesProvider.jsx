@@ -1,34 +1,36 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { createNoteRepository, STORAGE_KEY } from "../lib/noteRepository.js";
 
 const NotesContext = createContext(null);
 
-const browserRepository = createNoteRepository({
-    getItem: (key) => window.localStorage.getItem(key),
-    setItem: (key, value) => window.localStorage.setItem(key, value),
-}, (write) => window.navigator.locks ? window.navigator.locks.request(STORAGE_KEY, write) : write());
-
-export function NotesProvider({ children, repository = browserRepository }) {
-    const [notes, setNotes] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-    const activeRepository = useRef(null);
-    const request = useRef(0);
+function useOperationQueue() {
     const operations = useRef(Promise.resolve());
 
-    const enqueue = useCallback((operation) => {
+    return useCallback((operation) => {
         const next = operations.current.then(operation);
         // A failed job must not prevent subsequent retries or saves.
         operations.current = next.catch(() => {});
         return next;
     }, []);
+}
 
-    const read = useCallback((showLoading) => {
+export function NotesProvider({ children, repository }) {
+    const [notes, setNotes] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+    const [publicNotes, setPublicNotes] = useState([]);
+    const [reactions, setReactions] = useState([]);
+    const [socialLoading, setSocialLoading] = useState(true);
+    const [socialError, setSocialError] = useState(null);
+    const activeRepository = useRef(null);
+    const request = useRef(0);
+    const socialRequest = useRef(0);
+    const enqueue = useOperationQueue();
+    const enqueueSocial = useOperationQueue();
+
+    const reload = useCallback(() => {
         const version = ++request.current;
-        if (showLoading) {
-            setLoading(true);
-            setError(null);
-        }
+        setLoading(true);
+        setError(null);
         return enqueue(async () => {
             try {
                 const nextNotes = await repository.getAllNotes();
@@ -48,27 +50,53 @@ export function NotesProvider({ children, repository = browserRepository }) {
         });
     }, [enqueue, repository]);
 
-    const reload = useCallback(() => read(true), [read]);
+    const reloadSocial = useCallback(() => {
+        const version = ++socialRequest.current;
+        setSocialLoading(true);
+        setSocialError(null);
+        return enqueueSocial(async () => {
+            try {
+                const [published, personal] = await Promise.all([
+                    repository.getPublicNotes(),
+                    repository.getReactions(),
+                ]);
+                if (activeRepository.current === repository && version === socialRequest.current) {
+                    setPublicNotes(published);
+                    setReactions(personal);
+                }
+            } catch (cause) {
+                if (activeRepository.current === repository && version === socialRequest.current) {
+                    setPublicNotes([]);
+                    setSocialError(cause);
+                }
+            } finally {
+                if (activeRepository.current === repository && version === socialRequest.current) {
+                    setSocialLoading(false);
+                }
+            }
+        });
+    }, [enqueueSocial, repository]);
+
+    const setReaction = useCallback((noteId, kind, enabled) => enqueueSocial(async () => {
+        await repository.setReaction(noteId, kind, enabled);
+        if (activeRepository.current === repository) {
+            setReactions((current) => {
+                const remaining = current.filter((item) => item.noteId !== noteId || item.kind !== kind);
+                return enabled ? [...remaining, { noteId, kind }] : remaining;
+            });
+        }
+    }), [enqueueSocial, repository]);
 
     useEffect(() => {
         activeRepository.current = repository;
         reload();
 
-        function onStorage(event) {
-            if (event.key === STORAGE_KEY || event.key === null) {
-                read(false);
-            }
-        }
-
-        if (repository === browserRepository) {
-            window.addEventListener("storage", onStorage);
-        }
         return () => {
             activeRepository.current = null;
             request.current += 1;
-            window.removeEventListener("storage", onStorage);
+            socialRequest.current += 1;
         };
-    }, [read, reload, repository]);
+    }, [reload, repository]);
 
     const mutate = useCallback((method, ...args) => enqueue(async () => {
         const note = await repository[method](...args);
@@ -86,6 +114,7 @@ export function NotesProvider({ children, repository = browserRepository }) {
         return note;
     }), [enqueue, repository]);
 
+    const getPublicNote = useCallback((id) => repository.getPublicNote(id), [repository]);
     const createNote = useCallback((fields) => mutate("createNote", fields), [mutate]);
     const updateNote = useCallback((id, fields) => mutate("updateNote", id, fields), [mutate]);
     const moveNoteToTrash = useCallback((id) => mutate("moveNoteToTrash", id), [mutate]);
@@ -96,6 +125,7 @@ export function NotesProvider({ children, repository = browserRepository }) {
         <NotesContext.Provider value={{
             notes, loading, error, reload, createNote, updateNote,
             moveNoteToTrash, restoreNote, deleteNotePermanently,
+            publicNotes, reactions, setReaction, getPublicNote, reloadSocial, socialLoading, socialError,
         }}>
             {children}
         </NotesContext.Provider>

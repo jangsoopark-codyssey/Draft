@@ -1,18 +1,60 @@
-import { Navigate, Route, Routes } from "react-router";
+import { useMemo } from "react";
+import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import AppLayout from "./components/AppLayout.jsx";
+import { AuthProvider, useAuth } from "./hooks/AuthProvider.jsx";
 import { NotesProvider } from "./hooks/NotesProvider.jsx";
+import { supabase } from "./lib/supabase.js";
+import { createSupabaseNoteRepository } from "./lib/supabaseNoteRepository.js";
+import LoginPage from "./pages/LoginPage.jsx";
 import NewNotePage from "./pages/NewNotePage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 import NoteDetailPage from "./pages/NoteDetailPage.jsx";
 import NoteListPage from "./pages/NoteListPage.jsx";
-import { sections } from "./sections.js";
+import ProfilePage from "./pages/ProfilePage.jsx";
+import PublicNoteDetailPage from "./pages/PublicNoteDetailPage.jsx";
+import { exploreSection, sections } from "./sections.js";
 
-export default function App() {
+function ProtectedRoutes() {
+    const { user, loading, configurationError, signedOutAt } = useAuth();
+    const { pathname, search, hash, key } = useLocation();
+
+    if (loading) return <main className="account-page"><p role="status">Checking session…</p></main>;
+    if (configurationError || !user) {
+        const state = signedOutAt === key ? null : { returnTo: pathname + search + hash };
+        return <Navigate to="/login" replace state={state} />;
+    }
+
+    return <Outlet />;
+}
+
+function NotFoundRoute() {
+    const { user } = useAuth();
+    return user ? <AppLayout><NotFoundPage /></AppLayout> : <NotFoundPage />;
+}
+
+function SessionNotes({ children }) {
+    const { user, generation, getSession } = useAuth();
+    const ownerId = user?.id;
+    const repository = useMemo(() => ownerId
+        ? createSupabaseNoteRepository(supabase, ownerId, () => getSession(generation))
+        : null, [ownerId, generation, getSession]);
+
+    return repository
+        ? <NotesProvider key={generation} repository={repository}>{children}</NotesProvider>
+        : children;
+}
+
+function AppRoutes() {
     return (
-        <NotesProvider>
-            <Routes>
+        <Routes>
+            <Route index element={<Navigate to="/notes" replace />} />
+            <Route path="login" element={<LoginPage />} />
+            <Route element={<ProtectedRoutes />}>
                 <Route element={<AppLayout />}>
-                    <Route index element={<Navigate to="/notes" replace />} />
+                    <Route path="profile" element={<ProfilePage />} />
+                    <Route path="explore" caseSensitive element={<NoteListPage section={exploreSection} />}>
+                        <Route path=":id" element={<PublicNoteDetailPage />} />
+                    </Route>
                     {sections.map((section) => (
                         <Route
                             key={section.path}
@@ -33,9 +75,19 @@ export default function App() {
                             )}
                         </Route>
                     ))}
-                    <Route path="*" element={<NotFoundPage />} />
                 </Route>
-            </Routes>
-        </NotesProvider>
+            </Route>
+            <Route path="*" element={<NotFoundRoute />} />
+        </Routes>
+    );
+}
+
+export default function App() {
+    return (
+        <AuthProvider>
+            <SessionNotes>
+                <AppRoutes />
+            </SessionNotes>
+        </AuthProvider>
     );
 }
