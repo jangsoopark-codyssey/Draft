@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router";
 import NoteActions from "../components/NoteActions.jsx";
 import NoteForm from "../components/NoteForm.jsx";
-import { NotesStatus, SectionBackLink } from "../components/NoteStates.jsx";
+import { EmptyMessage, NotesStatus, SectionBackLink } from "../components/NoteStates.jsx";
 import { useNotes } from "../hooks/NotesProvider.jsx";
 import useNoteSubmission from "../hooks/useNoteSubmission.js";
 import { noteHtml, noteUrl } from "../lib/notePresentation.js";
@@ -211,7 +211,7 @@ function NoteDetail({ id, section, explicitEdit }) {
             <div className="note-feedback">
                 <SectionBackLink section={section} />
                 <NotesStatus loading={loading} error={error} reload={reload} />
-                {!loading && !error && <p role="status">Note not found.</p>}
+                {!loading && !error && <EmptyMessage>Note not found.</EmptyMessage>}
             </div>
         );
     }
