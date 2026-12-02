@@ -18,7 +18,7 @@ export function NoteSearch({ query, onChange }) {
     );
 }
 
-function NoteListItem({ note, text, section, selected }) {
+function NoteListItem({ note, text, section, selected, showPins }) {
     const date = new Date(note.updatedAt);
     const preview = text.replace(/\s+/g, " ").trim();
 
@@ -30,7 +30,7 @@ function NoteListItem({ note, text, section, selected }) {
         >
             <div className="note-item__header">
                 <div className="note-item__title-wrap">
-                    {note.pinned && <span className="note-item__pin" aria-label="Pinned">●</span>}
+                    {showPins && note.pinned && <span className="note-item__pin" aria-label="Pinned">●</span>}
                     <strong className="note-item__title">{noteTitle(note)}</strong>
                 </div>
                 {!Number.isNaN(date.getTime()) && (
@@ -42,7 +42,7 @@ function NoteListItem({ note, text, section, selected }) {
     );
 }
 
-export default function NoteList({ entries, section, selectedId, emptyMessage }) {
+export default function NoteList({ entries, section, selectedId, emptyMessage, showPins = true }) {
     return (
         <div className="note-list">
             {entries.length === 0 && <EmptyMessage>{emptyMessage}</EmptyMessage>}
@@ -53,6 +53,7 @@ export default function NoteList({ entries, section, selectedId, emptyMessage })
                     text={text}
                     section={section}
                     selected={note.id === selectedId}
+                    showPins={showPins}
                 />
             ))}
         </div>

@@ -11,7 +11,8 @@ import NotFoundPage from "./pages/NotFoundPage.jsx";
 import NoteDetailPage from "./pages/NoteDetailPage.jsx";
 import NoteListPage from "./pages/NoteListPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
-import { sections } from "./sections.js";
+import PublicNoteDetailPage from "./pages/PublicNoteDetailPage.jsx";
+import { exploreSection, sections } from "./sections.js";
 
 function ProtectedRoutes() {
     const { user, loading, configurationError, signedOutAt } = useAuth();
@@ -51,6 +52,9 @@ function AppRoutes() {
             <Route element={<ProtectedRoutes />}>
                 <Route element={<AppLayout />}>
                     <Route path="profile" element={<ProfilePage />} />
+                    <Route path="explore" caseSensitive element={<NoteListPage section={exploreSection} />}>
+                        <Route path=":id" element={<PublicNoteDetailPage />} />
+                    </Route>
                     {sections.map((section) => (
                         <Route
                             key={section.path}

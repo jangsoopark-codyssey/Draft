@@ -54,6 +54,8 @@ Phase 1 implements Draft as a dependency-free Vanilla JavaScript single-page app
 ```text
 #/login
 #/profile
+#/explore
+#/explore/:id
 #/notes
 #/notes/new
 #/notes/:id
@@ -70,6 +72,12 @@ Phase 1 implements Draft as a dependency-free Vanilla JavaScript single-page app
 **New Note** opens a form. Enter a title and choose **Create Note** to save and open the note. The regular detail screen autosaves as you type. **Edit** opens a form that saves when you choose **Save Changes**. Leaving that form discards changes you have yet to submit. Trash details are read-only and provide actions to restore or permanently delete the note.
 
 The shared layout links to Notes, Pinned, Trash, and Profile. Sign in with a provisioned email and password. A protected link returns to the requested page after sign-in. Profile shows your signed-in email and has a sign-out button. Existing list and detail links support direct entry and refresh. Search filters titles and note text as you type. On desktop the editor stays open while the list is filtered. On mobile, use the editor’s back link to return to the list. Unknown routes show a Not Found page.
+
+### Visibility, Like, and Save
+
+New notes and notes that predate visibility settings default to **Private**. In **New Note** or **Edit**, choose **Public** to share the note with every signed-in Draft account. Signed-in readers can find it in **Explore**, open its read-only detail page, and toggle **Like** or **Save**. Authors can switch a note back to Private in Edit. A private or trashed note disappears from Explore and from readers' profile lists on their next load.
+
+**Profile** includes **Liked**, **Saved**, and **Authored**. Likes and saves belong to the account that made them. Authored shows the current account's active notes, including private notes.
 
 ### Project structure
 
@@ -175,7 +183,7 @@ Plain-text clipboard copy uses the modern Clipboard API in secure contexts and f
    supabase migration list
    ```
 
-   Run `supabase init` only when the checkout has no `supabase/config.toml`. The SQL is in [the notes migration](supabase/migrations/20261201162948_20261202000000_create_notes.sql). Project `erjrspncljmeowqooyma` already records version `20261201162948`. Confirm it appears in both columns of `supabase migration list` before pushing any later migration.
+   Run `supabase init` only when the checkout has no `supabase/config.toml`. The SQL is in [the notes migration](supabase/migrations/20261201162948_20261202000000_create_notes.sql). Compare the local and remote versions in `supabase migration list` before pushing a migration. Apply the visibility and reactions migration before deploying the Explore interface.
 3. In Supabase **Authentication → Providers → Email**, enable email and password sign-in. Under **Authentication → Users**, create two confirmed test accounts with distinct emails and passwords. Share the credentials privately with the testers. Set **Authentication → URL Configuration → Site URL** to the final Vercel production origin.
 4. In Vercel, import the GitHub repository. Set **Settings → Environments → Production → Branch Tracking** to `phase3/release`. Use the repository root, Vite preset, `npm run build`, and `dist` as the output directory. In **Settings → Environment Variables**, define both Vite variables for Production and Preview. Use a separate test Supabase project for Preview if preview writes must be isolated from production. Redeploy after setting the variables.
 5. Deploy the tested commit from `phase3/release`. In **Deployments**, verify its source commit and production domain. Ensure **Deployment Protection** allows visitors to reach the production domain and open it in a fresh browser session. Verify a protected detail URL on direct entry and refresh, complete CRUD with a disposable note, and verify persistence from a second same-account session. Use the other account to verify owner isolation.

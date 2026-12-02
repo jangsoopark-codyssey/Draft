@@ -4,9 +4,10 @@ import { SectionBackLink } from "./NoteStates.jsx";
 
 export default function NoteForm({
     section, title, content, onTitle, onContent, onSubmit, onBlur, readOnly = false,
-    pending, savePending, titleError, error, status, submitLabel, actions,
+    pending, savePending, titleError, error, status, submitLabel, actions, visibility, onVisibility,
 }) {
     const titleErrorId = useId();
+    const visibilityId = useId();
 
     return (
         <form className="editor-content" noValidate onSubmit={onSubmit}>
@@ -25,6 +26,17 @@ export default function NoteForm({
                     onChange={(event) => onTitle?.(event.target.value)}
                     onBlur={onBlur}
                 />
+                {onVisibility ? (
+                    <div className="note-visibility">
+                        <label htmlFor={visibilityId}>Visibility</label>
+                        <select id={visibilityId} value={visibility} disabled={pending} onChange={(event) => onVisibility(event.target.value)}>
+                            <option value="private">Private</option>
+                            <option value="public">Public</option>
+                        </select>
+                    </div>
+                ) : (
+                    <span className="note-visibility">{visibility === "public" ? "Public" : "Private"}</span>
+                )}
                 <div className="editor-actions">
                     {actions}
                     {submitLabel && (

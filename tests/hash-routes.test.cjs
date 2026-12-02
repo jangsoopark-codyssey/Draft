@@ -297,7 +297,7 @@ browserTest("reports missing notes and opens the list again", async (page) => {
 
 browserTest("surfaces a failed remote read and recovers on retry without touching corrupt local data", async (page, fixture) => {
     fixture.beforeRequest = async ({ method }) => method !== "GET";
-    await page.goto(url("/notes"));
+    await page.reload();
     await page.getByText("Could not load notes.").waitFor();
     fixture.beforeRequest = async () => {};
     await page.getByRole("button", { name: "Retry", exact: true }).click();
@@ -575,7 +575,11 @@ browserTest("requires login for a deep link, restores the session, and clears no
     assert.ok(reads.some(({ owner }) => owner === accounts[0].id));
     assert.ok(reads.some(({ owner }) => owner === accounts[1].id));
     for (const { owner, searchParams } of reads) {
-        assert.equal(searchParams.get("owner_id"), `eq.${owner}`);
+        const ownerFilter = searchParams.get("owner_id");
+        if (ownerFilter === `eq.${owner}`) continue;
+        assert.equal(ownerFilter, null);
+        assert.equal(searchParams.get("visibility"), "eq.public");
+        assert.equal(searchParams.get("deleted"), "eq.false");
     }
 }, { signedIn: false });
 
@@ -614,3 +618,164 @@ browserTest("ignores a delayed notes response belonging to the previous account"
         releaseRead();
     }
 }, { signedIn: false });
+
+browserTest("creates private and public notes and updates visibility through the owner editor", async (page, fixture) => {
+    const visibility = page.getByLabel("Visibility", { exact: true });
+    const create = page.getByRole("button", { name: "Create Note", exact: true });
+    await page.goto(url("/notes/new"));
+    await visibility.waitFor();
+    assert.equal(await visibility.inputValue(), "private");
+    await titleInput(page).fill("Private journal");
+    await create.click();
+    const privateNote = await waitForStoredTitle(fixture, "Private journal");
+    assert.equal(privateNote.visibility, "private");
+    await page.waitForURL(url(`/notes/${privateNote.id}`));
+
+    await page.goto(url("/notes/new"));
+    await visibility.selectOption("public");
+    await titleInput(page).fill("Public journal");
+    await create.click();
+    const publicNote = await waitForStoredTitle(fixture, "Public journal");
+    assert.equal(publicNote.visibility, "public");
+    await page.waitForURL(url(`/notes/${publicNote.id}`));
+
+    await sectionLink(page, "Explore").click();
+    await page.waitForURL(url("/explore"));
+    await page.getByRole("heading", { name: "Explore", level: 1 }).waitFor();
+    await noteLink(page, "Public journal").waitFor();
+    assert.equal(await noteLink(page, "Private journal").count(), 0);
+
+    await page.goto(url(`/notes/${privateNote.id}/edit`));
+    await visibility.selectOption("public");
+    await page.getByRole("button", { name: "Save Changes", exact: true }).click();
+    await page.waitForURL(url(`/notes/${privateNote.id}`));
+    assert.equal(privateNote.visibility, "public");
+    await sectionLink(page, "Explore").click();
+    await page.waitForURL(url("/explore"));
+    await page.getByRole("heading", { name: "Explore", level: 1 }).waitFor();
+    await noteLink(page, "Private journal").waitFor();
+
+    await page.goto(url(`/notes/${publicNote.id}/edit`));
+    await visibility.selectOption("private");
+    await page.getByRole("button", { name: "Save Changes", exact: true }).click();
+    await page.waitForURL(url(`/notes/${publicNote.id}`));
+    await sectionLink(page, "Explore").click();
+    await page.waitForURL(url("/explore"));
+    await page.getByRole("heading", { name: "Explore", level: 1 }).waitFor();
+    await noteLink(page, "Private journal").waitFor();
+    assert.equal(await noteLink(page, "Public journal").count(), 0);
+    assert.equal(publicNote.visibility, "private");
+});
+
+function addOtherAuthorsNotes(fixture) {
+    const titles = ["Other author's public note", "Other author's private note", "Other author's trashed note"];
+    const notes = titles.map((title, index) => ({
+        ...fixture.rows[0],
+        id: `22222222-2222-4222-8222-22222222222${index}`,
+        mode: "rich",
+        owner_id: accounts[1].id,
+        visibility: index === 1 ? "private" : "public",
+        deleted: index === 2,
+        content: "<p><strong>Published content</strong><script>bad()</script></p>",
+        title,
+    }));
+    fixture.rows.push(...notes);
+    return notes;
+}
+
+browserTest("Explore only shows active public notes and opens read-only sanitized details", async (page, fixture) => {
+    const [publicNote, privateNote, deletedNote] = addOtherAuthorsNotes(fixture);
+    await sectionLink(page, "Explore").click();
+    await page.getByRole("heading", { name: "Explore", level: 1 }).waitFor();
+    await noteLink(page, publicNote.title).waitFor();
+    assert.equal(await noteLink(page, privateNote.title).count(), 0);
+    assert.equal(await noteLink(page, deletedNote.title).count(), 0);
+    assert.equal(await noteLink(page, "notes fixture").count(), 0);
+
+    await noteLink(page, publicNote.title).click();
+    await page.waitForURL(url(`/explore/${publicNote.id}`));
+    await page.getByRole("heading", { name: publicNote.title, exact: true }).waitFor();
+    await page.locator("strong").filter({ hasText: "Published content" }).waitFor();
+    assert.equal(await page.locator("main script").count(), 0);
+    assert.equal(await page.getByRole("link", { name: "Edit", exact: true }).count(), 0);
+    assert.equal(await page.getByRole("button", { name: "Move to Trash", exact: true }).count(), 0);
+    assert.equal(await page.locator('main [contenteditable="true"]').count(), 0);
+
+    await page.reload();
+    await page.getByRole("heading", { name: publicNote.title, exact: true }).waitFor();
+    await page.goto(url(`/notes/${publicNote.id}/edit`));
+    await page.getByText("Note not found.", { exact: true }).waitFor();
+    await page.goto(url(`/explore/${privateNote.id}`));
+    await page.getByText("Note not found.", { exact: true }).waitFor();
+
+    await sectionLink(page, "Notes").click();
+    await page.waitForURL(url("/notes"));
+    publicNote.visibility = "private";
+    await sectionLink(page, "Explore").click();
+    await page.waitForURL(url("/explore"));
+    await page.getByRole("heading", { name: "Explore", level: 1 }).waitFor();
+    await page.getByText("No public notes yet.", { exact: true }).waitFor();
+    assert.equal(await noteLink(page, publicNote.title).count(), 0);
+    await page.goto(url(`/explore/${publicNote.id}`));
+    await page.getByText("Note not found.", { exact: true }).waitFor();
+});
+
+browserTest("likes and saves independently, persists Profile tabs, and keeps reactions account-scoped", async (page, fixture) => {
+    const [publicNote] = addOtherAuthorsNotes(fixture);
+    const detail = url(`/explore/${publicNote.id}`);
+    const like = page.getByRole("button", { name: "Like", exact: true });
+    const save = page.getByRole("button", { name: "Save", exact: true });
+    const profileTab = (name) => page.getByRole("tab", { name, exact: true });
+    const pressed = (button, value) => button.and(page.locator(`[aria-pressed="${value}"]`));
+
+    await page.goto(detail);
+    fixture.beforeRequest = async ({ pathname, method }) => pathname !== "/rest/v1/note_reactions" || method !== "POST";
+    await pressed(like, false).click();
+    await page.getByRole("alert").filter({ hasText: "Could not update like." }).waitFor();
+    assert.equal(fixture.reactions.length, 0);
+    fixture.beforeRequest = async () => {};
+
+    await pressed(like, false).click();
+    await pressed(like, true).waitFor();
+    await pressed(save, false).click();
+    await pressed(save, true).waitFor();
+    assert.deepEqual(fixture.reactions.map(({ kind }) => kind).sort(), ["like", "save"]);
+
+    await page.reload();
+    await pressed(like, true).waitFor();
+    await pressed(save, true).waitFor();
+    await sectionLink(page, "Profile").click();
+    await profileTab("Liked").click();
+    await noteLink(page, publicNote.title).waitFor();
+    await profileTab("Saved").click();
+    await noteLink(page, publicNote.title).waitFor();
+    await profileTab("Authored").click();
+    await noteLink(page, "notes fixture").waitFor();
+    assert.equal(await noteLink(page, publicNote.title).count(), 0);
+
+    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await page.waitForURL(url("/login"));
+    await signIn(page, accounts[1]);
+    await page.waitForURL(url("/notes"));
+    await page.goto(detail);
+    await pressed(like, false).waitFor();
+    await pressed(save, false).waitFor();
+    await sectionLink(page, "Profile").click();
+    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await page.waitForURL(url("/login"));
+    await signIn(page, accounts[0]);
+    await page.waitForURL(url("/notes"));
+
+    await page.goto(detail);
+    await pressed(like, true).click();
+    await pressed(like, false).waitFor();
+    await pressed(save, true).click();
+    await pressed(save, false).waitFor();
+    assert.equal(fixture.reactions.length, 0);
+
+    await sectionLink(page, "Profile").click();
+    await profileTab("Liked").click();
+    assert.equal(await noteLink(page, publicNote.title).count(), 0);
+    await profileTab("Saved").click();
+    assert.equal(await noteLink(page, publicNote.title).count(), 0);
+});

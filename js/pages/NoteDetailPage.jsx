@@ -14,6 +14,7 @@ function NoteEditor({ note, section, explicitEdit, setExitNote }) {
     const navigate = useNavigate();
     const [title, setTitle] = useState(note.title);
     const [content, setContent] = useState(() => noteHtml(note));
+    const [visibility, setVisibility] = useState(note.visibility ?? "private");
     const unsaved = useRef({});
     const scheduled = useRef({});
     const emptyTitleDraft = useRef(false);
@@ -26,6 +27,7 @@ function NoteEditor({ note, section, explicitEdit, setExitNote }) {
     const storedTitle = note.title;
     const storedContent = note.content;
     const storedMode = note.mode;
+    const storedVisibility = note.visibility ?? "private";
 
     useLayoutEffect(() => {
         if (!Object.hasOwn(unsaved.current, "title") && !emptyTitleDraft.current) {
@@ -38,6 +40,12 @@ function NoteEditor({ note, section, explicitEdit, setExitNote }) {
             setContent(noteHtml({ content: storedContent, mode: storedMode }));
         }
     }, [storedContent, storedMode]);
+
+    useLayoutEffect(() => {
+        if (!Object.hasOwn(unsaved.current, "visibility")) {
+            setVisibility(storedVisibility);
+        }
+    }, [storedVisibility]);
 
     async function persistChanges(edits) {
         const fields = Object.keys(edits);
@@ -88,6 +96,11 @@ function NoteEditor({ note, section, explicitEdit, setExitNote }) {
         setContent(nextContent);
         unsaved.current.content = { value: nextContent };
         if (!explicitEdit) void autosave();
+    }
+
+    function handleVisibility(nextVisibility) {
+        setVisibility(nextVisibility);
+        unsaved.current.visibility = { value: nextVisibility };
     }
 
     function handleSubmit(event) {
@@ -159,8 +172,10 @@ function NoteEditor({ note, section, explicitEdit, setExitNote }) {
             section={section}
             title={title}
             content={content}
+            visibility={visibility}
             onTitle={handleTitle}
             onContent={handleContent}
+            onVisibility={explicitEdit && !note.deleted ? handleVisibility : undefined}
             onSubmit={handleSubmit}
             onBlur={() => setTitleTouched(true)}
             readOnly={note.deleted}

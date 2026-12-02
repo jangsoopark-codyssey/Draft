@@ -16,6 +16,7 @@ export default function NewNotePage() {
     const navigate = useNavigate();
     const [title, setTitle] = useState("");
     const [content, setContent] = useState("");
+    const [visibility, setVisibility] = useState("private");
     const [submitted, setSubmitted] = useState(false);
     const draftId = useRef(null);
 
@@ -27,7 +28,7 @@ export default function NewNotePage() {
             () => {
                 // A retry uses the same row even if the first response was lost.
                 draftId.current ??= createNoteId();
-                return createNote({ id: draftId.current, title: title.trim(), content });
+                return createNote({ id: draftId.current, title: title.trim(), content, visibility });
             },
             "Could not create the note. Try again.",
             (note) => navigate(noteUrl(section.path, note.id), { replace: true }),
@@ -48,8 +49,10 @@ export default function NewNotePage() {
             section={section}
             title={title}
             content={content}
+            visibility={visibility}
             onTitle={setTitle}
             onContent={setContent}
+            onVisibility={setVisibility}
             onSubmit={handleSubmit}
             titleError={submitted && !title.trim()}
             pending={pending}

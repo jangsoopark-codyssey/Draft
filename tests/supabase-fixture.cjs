@@ -29,17 +29,32 @@ function sessionFor({ id, email }) {
     };
 }
 
+function matchesFilters(row, searchParams) {
+    for (const [field, filter] of searchParams) {
+        if (filter.startsWith("eq.") && String(row[field]) !== filter.slice(3)) return false;
+        if (filter.startsWith("neq.") && String(row[field]) === filter.slice(4)) return false;
+        if (filter.startsWith("gt.") && String(row[field]) <= filter.slice(3)) return false;
+    }
+    return true;
+}
+
+function isPublic(note) {
+    return note.visibility === "public" && !note.deleted;
+}
+
 async function installFixture(context, initialNotes) {
     const sessions = accounts.map(sessionFor);
     const rows = initialNotes.map(({ createdAt, updatedAt, mode, ...fields }) => ({
-        ...fields,
         owner_id: accounts[0].id,
+        visibility: "private",
+        ...fields,
         created_at: createdAt,
         updated_at: updatedAt,
         mode: mode ?? null,
     }));
     const fixture = {
         rows,
+        reactions: [],
         requests: [],
         beforeRequest: async () => {},
         loseCreateResponse: false,
@@ -75,22 +90,42 @@ async function installFixture(context, initialNotes) {
         if (!session) return respond(401, { message: "Missing session" });
         if (pathname === "/auth/v1/logout" && method === "POST") return respond(204);
         if (pathname === "/auth/v1/user" && method === "GET") return respond(200, session.user);
-        if (pathname !== "/rest/v1/notes") return respond(404, { message: "Unknown fixture endpoint" });
-
         const ownerId = session.user.id;
-        if (await fixture.beforeRequest({ method, data, ownerId, searchParams }) === false) {
+        if (await fixture.beforeRequest({ pathname, method, data, ownerId, searchParams }) === false) {
             return respond(503, { code: "fixture_error", message: "Fixture request failed" });
         }
 
-        const rowsForOwner = rows.filter(({ owner_id }) => owner_id === ownerId);
-        const matches = rowsForOwner.filter((row) => {
-            for (const field of ["owner_id", "id", "deleted"]) {
-                const filter = searchParams.get(field);
-                if (filter?.startsWith("eq.") && String(row[field]) !== filter.slice(3)) return false;
-                if (filter?.startsWith("gt.") && String(row[field]) <= filter.slice(3)) return false;
+        if (pathname === "/rest/v1/note_reactions") {
+            const reactions = fixture.reactions;
+            const matching = reactions.filter((row) => row.user_id === ownerId && matchesFilters(row, searchParams));
+            if (method === "GET") {
+                const cursor = searchParams.get("or")?.match(/^\(note_id\.gt\.([^,]+),and\(note_id\.eq\.\1,kind\.gt\.(like|save)\)\)$/);
+                const page = cursor
+                    ? matching.filter(({ note_id, kind }) => note_id > cursor[1] || (note_id === cursor[1] && kind > cursor[2]))
+                    : matching;
+                page.sort((a, b) => a.note_id.localeCompare(b.note_id) || a.kind.localeCompare(b.kind));
+                return respond(200, page.slice(0, Number(searchParams.get("limit") ?? page.length)));
             }
-            return true;
-        });
+            if (method === "POST") {
+                const note = rows.find(({ id }) => id === data.note_id);
+                if (data.user_id !== ownerId || !note || !isPublic(note)) {
+                    return respond(403, { message: "Reaction is not allowed" });
+                }
+                const existing = reactions.find(({ note_id, kind, user_id }) =>
+                    note_id === data.note_id && kind === data.kind && user_id === ownerId);
+                if (!existing) reactions.push({ ...data, created_at: timestamp });
+                return respond(201);
+            }
+            if (method === "DELETE") {
+                for (const row of matching) reactions.splice(reactions.indexOf(row), 1);
+                return respond(204);
+            }
+            return respond(405, { message: "Unknown reaction method" });
+        }
+        if (pathname !== "/rest/v1/notes") return respond(404, { message: "Unknown fixture endpoint" });
+
+        const matches = rows.filter((row) =>
+            (row.owner_id === ownerId || (method === "GET" && isPublic(row))) && matchesFilters(row, searchParams));
         let result = matches;
         if (method === "POST") {
             if (data?.owner_id && data.owner_id !== ownerId) return respond(403, { message: "Wrong owner" });
@@ -102,7 +137,7 @@ async function installFixture(context, initialNotes) {
                 Object.assign(row, data, { updated_at: new Date().toISOString() });
             } else {
                 row = {
-                    id: randomUUID(), content: "", pinned: false, deleted: false, mode: null,
+                    id: randomUUID(), content: "", pinned: false, deleted: false, mode: null, visibility: "private",
                     created_at: timestamp, updated_at: timestamp, ...data, owner_id: ownerId,
                 };
                 rows.push(row);
