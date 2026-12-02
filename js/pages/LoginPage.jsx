@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Navigate, useLocation } from "react-router";
+import SessionLoading from "../components/SessionLoading.jsx";
 import { useAuth } from "../hooks/AuthProvider.jsx";
 import useNoteSubmission from "../hooks/useNoteSubmission.js";
 import { supabase } from "../lib/supabase.js";
@@ -34,7 +35,7 @@ export default function LoginPage() {
             <p className="logo">Draft</p>
             <h1>Login</h1>
             {configurationError && <p role="alert">{configurationError}</p>}
-            {loading && <p role="status">Checking session…</p>}
+            {loading && <SessionLoading />}
             {!configurationError && !loading && (
                 <form className="account-form" noValidate onSubmit={handleSubmit}>
                     <label>

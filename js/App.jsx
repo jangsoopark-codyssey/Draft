@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
+import SessionLoading from "./components/SessionLoading.jsx";
 import AppLayout from "./components/AppLayout.jsx";
 import { AuthProvider, useAuth } from "./hooks/AuthProvider.jsx";
 import { NotesProvider } from "./hooks/NotesProvider.jsx";
@@ -18,7 +19,7 @@ function ProtectedRoutes() {
     const { user, loading, configurationError, signedOutAt } = useAuth();
     const { pathname, search, hash, key } = useLocation();
 
-    if (loading) return <main className="account-page"><p role="status">Checking session…</p></main>;
+    if (loading) return <main className="account-page"><SessionLoading /></main>;
     if (configurationError || !user) {
         const state = signedOutAt === key ? null : { returnTo: pathname + search + hash };
         return <Navigate to="/login" replace state={state} />;

@@ -17,5 +17,5 @@ export function NotesStatus({ loading, error, reload }) {
 }
 
 export function EmptyMessage({ children }) {
-    return <p className="empty-message">{children}</p>;
+    return <p className="empty-message" role="status">{children}</p>;
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
-import { NotesStatus, SectionBackLink } from "../components/NoteStates.jsx";
+import { EmptyMessage, NotesStatus, SectionBackLink } from "../components/NoteStates.jsx";
 import { useNotes } from "../hooks/NotesProvider.jsx";
 import useNoteSubmission from "../hooks/useNoteSubmission.js";
 import { noteHtml, noteTitle } from "../lib/notePresentation.js";
@@ -88,7 +88,7 @@ function PublicNoteDetail({ id }) {
             {pending && <p role="status">Updating reaction…</p>}
             {error && <p role="alert">{error}</p>}
             {current && !current.error && (!note || note.deleted || note.visibility !== "public") && (
-                <p role="status">Note not found.</p>
+                <EmptyMessage>Note not found.</EmptyMessage>
             )}
             {note && !note.deleted && note.visibility === "public" && (
                 <>
